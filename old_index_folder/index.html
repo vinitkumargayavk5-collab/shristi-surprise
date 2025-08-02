@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Special Surprise for Shristi</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    * {box-sizing:border-box;}
+    body {
+      margin:0;
+      padding:0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 30% 30%, #ffe5f7, #ffc4d6 70%);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      flex-direction:column;
+      gap:20px;
+      overflow:hidden;
+    }
+    .card {
+      background: #ffffffee;
+      padding: 30px 25px;
+      border-radius: 20px;
+      max-width: 400px;
+      width: 90%;
+      text-align:center;
+      position: relative;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+      backdrop-filter: blur(6px);
+      transition: transform .35s ease;
+    }
+    .card:hover { transform: translateY(-4px); }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 2px solid #f0c0df;
+      font-size: 16px;
+      margin: 8px 0;
+    }
+    button {
+      padding: 12px 25px;
+      border:none;
+      border-radius: 10px;
+      font-size:16px;
+      cursor:pointer;
+      background: linear-gradient(135deg, #ff4b5c, #ff8fa3);
+      color:#fff;
+      font-weight:600;
+      margin-top:6px;
+    }
+    .hidden { display:none; }
+    .heart {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #ff4b5c;
+      transform: rotate(45deg);
+      top: -6px;
+      right: -6px;
+      border-radius: 3px;
+      animation: pop 2s infinite ease-in-out;
+    }
+    .heart:after, .heart:before {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #ff4b5c;
+      border-radius: 50%;
+    }
+    .heart:before { top: -7px; left: 0; }
+    .heart:after { left: 7px; top: 0; }
+    @keyframes pop {
+      0% { transform: scale(1) rotate(45deg); opacity:1; }
+      50% { transform: scale(1.2) rotate(45deg); opacity:.85; }
+      100% { transform: scale(1) rotate(45deg); opacity:1; }
+    }
+    .confetti { pointer-events: none; position: fixed; inset:0; z-index:0; }
+    .message { font-size: 1rem; line-height:1.4; margin-top: 10px; }
+    .name { color: #d63384; font-weight:700; }
+    #audioFallback { margin-top:8px; font-size:0.9em; color:#444; }
+    #error { min-height:1.2em; }
+  </style>
+</head>
+<body>
+
+  <div class="card" id="loginBox">
+    <div class="heart"></div>
+    <h2>Hey Shristi 💫</h2>
+    <p>Ek chhota sa surprise hai. Password dal ke unlock karo.</p>
+    <input type="password" id="password" placeholder="Password daalo" autocomplete="off" />
+    <button id="unlockBtn">Unlock</button>
+    <p id="error" style="color:#cc0000; margin-top:8px;"></p>
+    <div id="audioFallback" style="display:none;">
+      Music nahi chali? <button id="manualPlay">Play Music</button>
+    </div>
+  </div>
+
+  <div class="card hidden" id="contentBox">
+    <div class="heart"></div>
+    <h1 style="margin-bottom:4px;">😊 Tumhari Smile ke liye</h1>
+    <p class="message">
+      <span class="name">Shristi</span>,  
+      I truly regret missing your calls... it was never my intention to ignore you.  
+      You matter to me more than you know. I'm really sorry.  
+      If I could go back and change it, I would. ❤️  
+       
+    </p>
+    <p style="margin-top:12px; font-size:0.9em;">
+      Hope yeh chhota sa surprise tumhare chehre pe smile le aaye.
+    </p>
+  </div>
+
+  <!-- Audio -->
+  <audio id="bgAudio" loop playsinline preload="auto">
+    <source src="shristi_audio.mp3" type="audio/mpeg" />
+    Your browser does not support audio.
+  </audio>
+
+  <!-- Confetti canvas -->
+  <canvas class="confetti" id="confettiCanvas"></canvas>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const correct = "10112006";
+      const loginBox = document.getElementById("loginBox");
+      const contentBox = document.getElementById("contentBox");
+      const passwordInput = document.getElementById("password");
+      const errorP = document.getElementById("error");
+      const unlockBtn = document.getElementById("unlockBtn");
+      const bgAudio = document.getElementById("bgAudio");
+      const fallback = document.getElementById("audioFallback");
+      const manualPlayBtn = document.getElementById("manualPlay");
+
+      // Confetti setup
+      const confettiCanvas = document.getElementById("confettiCanvas");
+      const ctx = confettiCanvas.getContext("2d");
+      let W = confettiCanvas.width = window.innerWidth;
+      let H = confettiCanvas.height = window.innerHeight;
+      const pieces = [];
+      const colors = ["#ff5fa2","#ffe066","#ff9f43","#845ef7","#48cae4"];
+      function random(min, max) { return Math.random() * (max - min) + min; }
+      function createPiece() {
+        return {
+          x: random(0, W),
+          y: random(-H, 0),
+          r: random(6, 12),
+          d: random(10, 30),
+          color: colors[Math.floor(random(0, colors.length))],
+          tilt: random(-10, 10),
+          tiltSpeed: random(0.05, 0.12),
+          angle: random(0, Math.PI * 2),
+          swing: random(0.02, 0.05)
+        };
+      }
+      for (let i = 0; i < 120; i++) pieces.push(createPiece());
+
+      function drawConfetti() {
+        ctx.clearRect(0, 0, W, H);
+        pieces.forEach(p => {
+          p.angle += p.swing;
+          p.tilt += p.tiltSpeed;
+          p.y += (Math.cos(p.d) + 3 + p.r / 2) * 0.5;
+          p.x += Math.sin(p.angle) * 1.2;
+          if (p.y > H) Object.assign(p, createPiece(), { y: -10 });
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.tilt * Math.PI / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(0, 0, p.r, p.r * 0.4);
+          ctx.restore();
+        });
+        requestAnimationFrame(drawConfetti);
+      }
+      function startConfetti() { drawConfetti(); }
+      window.addEventListener("resize", () => {
+        W = confettiCanvas.width = window.innerWidth;
+        H = confettiCanvas.height = window.innerHeight;
+      });
+
+      // preload audio
+      bgAudio.load();
+
+      async function playAudio() {
+        try {
+          await bgAudio.play();
+          fallback.style.display = "none";
+        } catch (e) {
+          fallback.style.display = "block";
+          console.log("Autoplay blocked or failed:", e);
+        }
+      }
+
+      function checkPassword() {
+        const input = passwordInput.value.trim();
+        if (input === correct) {
+          loginBox.classList.add('hidden');
+          contentBox.classList.remove('hidden');
+          playAudio();
+          startConfetti();
+        } else {
+          errorP.innerText = "Galat password! Thoda dhyan se daalo 😊";
+          shake(loginBox);
+        }
+      }
+
+      function shake(el) {
+        el.style.transition = "transform .1s";
+        el.style.transform = "translateX(8px)";
+        setTimeout(() => { el.style.transform = "translateX(-6px)"; }, 80);
+        setTimeout(() => { el.style.transform = "translateX(4px)"; }, 160);
+        setTimeout(() => { el.style.transform = "translateX(0)"; }, 240);
+      }
+
+      unlockBtn.addEventListener('click', checkPassword);
+      passwordInput.addEventListener('keydown', e => { if (e.key === "Enter") checkPassword(); });
+      manualPlayBtn.addEventListener("click", async () => {
+        try {
+          await bgAudio.play();
+          fallback.style.display = "none";
+        } catch (e) {
+          console.log("Manual play failed:", e);
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>
